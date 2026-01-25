@@ -1,85 +1,179 @@
-<style>
-    *,html,
-     body{
-        margin:0;
-        padding:0;
-        box-sizing: border-box;
-    }
-
-    .container{
-        max-width: 50%;
-        margin: 0 auto;
-        position: relative;
-    }
-    
-    video{
-        display: block;
-        width: 100%;
-        border: 5px solid crimson;
-    }
-
-    .video-component{
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        padding: 10px 12px;
-    }
-
-    .btn{
-        border: none;
-        padding: 10px;
-        font-weight: 800;
-        cursor: pointer;
-        font-size: 24px;
-        border-radius: 8px;
-    }
-
-    .btn-play{
-        background-color: crimson;
-        color: white;
-    }
-
-
-    .btn-minimize{
-        background-color: green;
-        color: white;
-    }
-
-</style>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Show Video</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Style Video Player</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #111;
+    padding: 40px;
+}
+
+.player {
+    max-width: 800px;
+    margin: auto;
+    background: black;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+}
+
+video {
+    width: 100%;
+    display: block;
+    cursor: pointer;
+}
+
+/* CENTER PLAY ICON */
+.center-control {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+}
+
+.center-control span {
+    font-size: 90px;
+    background: rgba(0,0,0,0.6);
+    padding: 20px 30px;
+    border-radius: 50%;
+    color: white;
+    transition: opacity 0.2s;
+}
+
+.controls {
+    padding: 10px;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.progress input {
+    width: 100%;
+}
+
+.buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: white;
+}
+
+button, select {
+    background: #222;
+    color: white;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover, select:hover {
+    background: crimson;
+}
+
+.time {
+    font-size: 14px;
+    min-width: 90px;
+}
+
+.volume {
+    width: 80px;
+}
+</style>
 </head>
+
 <body>
-    <div class="container">
-        <video width="1080">
-            <source src="assets/footage.mp4" type="video/mp4"/>
-        </video>
-        <div class="video-component">
-            <button onclick="play()" class="btn btn-play">PLAY</button>
-            <button onclick="pause()" class="btn btn-pause">PAUSE</button>
-            <button onclick="minimize()" class="btn btn-minimize">MINIMIZE</button>
+
+<div class="player">
+    <video id="video">
+        <source src="assets/footage.mp4" type="video/mp4">
+    </video>
+
+    <!-- CENTER PLAY / PAUSE ICON -->
+    <div class="center-control">
+        <span id="centerIcon">▶</span>
+    </div>
+
+    <div class="controls">
+        <input type="range" id="progress" value="0">
+
+        <div class="buttons">
+            <!-- SINGLE TOGGLE BUTTON -->
+            <button id="playToggle">▶</button>
+
+            <span class="time" id="time">0:00 / 0:00</span>
+
+            <input type="range" class="volume" id="volume" min="0" max="1" step="0.01" value="1">
+
+            <select id="speed">
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2x</option>
+            </select>
         </div>
     </div>
-</body>
+</div>
 
 <script>
-    const videoComponent = document.querySelector("video");
-    function play(){
-        console.log("playing")
-        videoComponent.play();
+const video = document.getElementById("video");
+const playToggle = document.getElementById("playToggle");
+const progress = document.getElementById("progress");
+const time = document.getElementById("time");
+const volume = document.getElementById("volume");
+const speed = document.getElementById("speed");
+const centerIcon = document.getElementById("centerIcon");
+
+/* TOGGLE PLAY / PAUSE */
+function togglePlay() {
+    if (video.paused) {
+        video.play();
+        playToggle.textContent = "⏸";
+        centerIcon.style.opacity = "0";
+    } else {
+        video.pause();
+        playToggle.textContent = "▶";
+        centerIcon.style.opacity = "1";
     }
-    function pause(){
-        console.log("pause")
-        videoComponent.pause();
-    }
-    function minimize(){
-        console.log("minimize")
-        videoComponent.requestPictureInPicture();
-    }
+}
+
+video.addEventListener("click", togglePlay);
+playToggle.addEventListener("click", togglePlay);
+
+/* UPDATE TIME & PROGRESS */
+video.addEventListener("timeupdate", () => {
+    progress.value = (video.currentTime / video.duration) * 100;
+
+    const m = Math.floor(video.currentTime / 60);
+    const s = Math.floor(video.currentTime % 60).toString().padStart(2, "0");
+    const dm = Math.floor(video.duration / 60);
+    const ds = Math.floor(video.duration % 60).toString().padStart(2, "0");
+
+    time.textContent = `${m}:${s} / ${dm}:${ds}`;
+});
+
+/* SEEK */
+progress.oninput = () => {
+    video.currentTime = (progress.value / 100) * video.duration;
+};
+
+/* VOLUME */
+volume.oninput = () => video.volume = volume.value;
+
+/* SPEED */
+speed.onchange = () => video.playbackRate = speed.value;
 </script>
+
+</body>
 </html>
